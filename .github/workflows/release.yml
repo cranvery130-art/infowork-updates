@@ -2,9 +2,11 @@
 # 서명 열쇠는 저장소 Settings → Secrets and variables → Actions의 INFOWORK_SIGN_KEY, INFOWORK_SIGN_PASS에만 있어요.
 # 금고 값은 이 저장소에 쓰기 권한이 있는 사람만 쓸 수 있고, 다른 사람이 보낸 PR(포크)에서는 쓰이지 않아요.
 name: release
+# 깃허브 웹에서 Actions → release → Run workflow 를 눌러도 돼요(package.json 버전으로 태그를 만들어요).
 on:
   push:
     tags: ['v*.*.*']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -28,8 +30,11 @@ jobs:
         shell: bash
         run: |
           V=$(node -p "require('./package.json').version")
-          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "태그 ${GITHUB_REF_NAME} 와 package.json $V 가 달라요"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "태그 ${GITHUB_REF_NAME} 와 package.json $V 가 달라요"; exit 1; }
+          fi
           echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "TAG=v$V" >> "$GITHUB_ENV"
       - run: npm ci --ignore-scripts
       - run: node node_modules/electron/install.js
       - name: 프로그램 묶기
@@ -37,6 +42,7 @@ jobs:
       - name: 설치 파일 만들기 (NSIS)
         shell: bash
         run: |
+          if ! command -v makensis >/dev/null && [ ! -x '/c/Program Files (x86)/NSIS/makensis.exe' ]; then choco install nsis -y --no-progress; fi
           MAKENSIS="$(command -v makensis || echo '/c/Program Files (x86)/NSIS/makensis.exe')"
           cd build && "$MAKENSIS" -V2 -DVERSION="$VERSION" installer.nsi
       - name: 확인값 만들기
@@ -53,5 +59,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "dist/InfoWork-Setup-$VERSION.exe" dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sig \
-            --title "$GITHUB_REF_NAME" --notes "새 버전이에요. 프로그램의 [업데이트 확인] 버튼으로 바꿀 수 있어요." --latest
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG 릴리스가 이미 있어요. package.json 버전을 올려 주세요."; exit 1; fi
+          gh release create "$TAG" --target "$GITHUB_SHA" "dist/InfoWork-Setup-$VERSION.exe" dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sig \
+            --title "$TAG" --notes "새 버전이에요. 프로그램의 [업데이트 확인] 버튼으로 바꿀 수 있어요." --latest
