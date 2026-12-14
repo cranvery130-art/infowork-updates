@@ -6,10 +6,13 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const sums = process.argv[2] || path.join(__dirname, '..', 'dist', 'SHA256SUMS.txt');
-const pem = (process.env.INFOWORK_SIGN_KEY || '').replace(/\\n/g, '\n').trim();
+const pem = (process.env.INFOWORK_SIGN_KEY || '').replace(/\r/g, '').replace(/\\n/g, '\n').trim();
 if (!pem) { console.error('비밀 금고에 INFOWORK_SIGN_KEY가 없어요.'); process.exit(1); }
+const pass = (process.env.INFOWORK_SIGN_PASS || '').replace(/[\r\n]+$/, '');
+if (!pass) { console.error('비밀 금고에 INFOWORK_SIGN_PASS(암호)가 없어요.'); process.exit(1); }
+if (!/^-----BEGIN ENCRYPTED PRIVATE KEY-----[\s\S]+-----END ENCRYPTED PRIVATE KEY-----$/.test(pem)) { console.error('INFOWORK_SIGN_KEY 내용이 열쇠 파일 모양이 아니에요. -----BEGIN부터 -----END까지 전부 넣어 주세요.'); process.exit(1); }
 let key;
-try { key = crypto.createPrivateKey({ key: pem + '\n', passphrase: process.env.INFOWORK_SIGN_PASS || '' }); }
+try { key = crypto.createPrivateKey({ key: pem + '\n', passphrase: pass }); }
 catch (e) { console.error('서명 열쇠를 열지 못했어요. INFOWORK_SIGN_PASS(암호)를 확인해 주세요.'); process.exit(1); }
 const data = fs.readFileSync(sums);
 if (!/^[0-9a-f]{64}\s+InfoWork-Setup-[\d.]+\.exe\s*$/i.test(data.toString('utf8').trim())) { console.error('SHA256SUMS.txt 모양이 달라요.'); process.exit(1); }
