@@ -13,7 +13,7 @@
     "single": "node build/build-single.js"
   },
   "devDependencies": {
-    "@electron/fuses": "^1.8.0",
+    "@electron/fuses": "^2.1.3",
     "electron": "^45.6.1",
     "electron-builder": "^25.1.8",
     "exceljs": "^4.4.0",
