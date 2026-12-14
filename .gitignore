@@ -1,0 +1,9 @@
+node_modules/
+dist/
+test/out*/
+test/*.png
+test/*.xlsx
+*.pem
+*.key
+*열쇠*
+.env

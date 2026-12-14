@@ -1,0 +1,24 @@
+# 올릴 때마다 비밀값·개인정보가 섞이지 않았는지, 코드 문법이 맞는지 확인해요.
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: 공개 점검
+        env:
+          BLOCK_WORDS: ${{ vars.BLOCK_WORDS }}
+        run: bash scripts/public-check.sh
+      - name: 문법 확인
+        run: for f in main.js preload.js renderer/*.js build/*.js; do node --check "$f" || exit 1; done

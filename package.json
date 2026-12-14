@@ -1,0 +1,59 @@
+{
+  "name": "infowork",
+  "productName": "정보업무 프로그램",
+  "version": "2.4.0",
+  "description": "학교 정보업무 관리대장(저장매체 등록·점검·반출입·불용처리)을 PC에서 쓰고 인쇄하는 프로그램",
+  "main": "main.js",
+  "author": "양쌤스튜디오 (https://yangssaem.com/)",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "bash build/build-win.sh",
+    "single": "node build/build-single.js"
+  },
+  "devDependencies": {
+    "@electron/fuses": "^1.8.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^25.1.8",
+    "exceljs": "^4.4.0",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "kr.school.infowork",
+    "productName": "정보업무 프로그램",
+    "executableName": "InfoWork",
+    "copyright": "© 2026 양쌤스튜디오 (yangssaem.com)",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "정보업무 프로그램",
+      "artifactName": "InfoWork-Setup-${version}.${ext}",
+      "language": "1042",
+      "installerLanguages": [
+        "ko_KR"
+      ]
+    },
+    "portable": {
+      "artifactName": "InfoWork-Portable-${version}.${ext}"
+    },
+    "afterPack": "build/afterPack.js"
+  }
+}

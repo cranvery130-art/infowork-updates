@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- © 2026 양쌤스튜디오 (https://yangssaem.com/) · 만든 곳 표시를 지우지 말아 주세요. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self' data: about:; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정보업무 프로그램</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="top-title">
+      <span class="top-name">정보업무 프로그램</span>
+      <button type="button" class="top-guide" id="guideBtn" title="활용 안내 다시 보기">가이드</button>
+      <span class="top-sub">저장매체 보안관리 대장</span>
+    </div>
+    <div class="top-info">
+      <span id="schoolName"></span>
+      <a href="https://yangssaem.com/" class="brand" id="brandLink" title="양쌤스튜디오 누리집 열기"><img src="brand.png" alt="" width="16" height="16">만든 곳: 양쌤스튜디오</a>
+      <span class="local-badge" title="모든 기록은 이 PC 안에만 저장돼요. 인터넷으로 보내지 않아요.">기록 저장 위치: 이 PC</span>
+    </div>
+  </header>
+  <div id="body">
+    <aside id="side">
+      <nav id="nav"></nav>
+    </aside>
+    <main id="main"></main>
+  </div>
+</div>
+<div id="modal-root"></div>
+<div id="toast"></div>
+<script src="vendor/exceljs.min.js"></script>
+<script src="forms.js"></script>
+<script src="store.js"></script>
+<script src="print.js"></script>
+<script src="xlsx.js"></script>
+<script src="guide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
