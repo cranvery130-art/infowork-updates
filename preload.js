@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('api', {
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   openUpdatePage: () => ipcRenderer.invoke('update:page'),
+  releaseTools: () => ipcRenderer.invoke('app:releaseTools'),
   signGenKey: (pass) => ipcRenderer.invoke('sign:genkey', pass),
   signRelease: (pass) => ipcRenderer.invoke('sign:sign', pass),
   onUpdateProgress: (fn) => { ipcRenderer.removeAllListeners('update:progress'); ipcRenderer.on('update:progress', (_e, p) => fn(p)); },

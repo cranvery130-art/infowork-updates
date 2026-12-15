@@ -335,3 +335,19 @@ dl.qa{margin:10px 0 0;padding:10px 14px;background:#f6f8fa;border:1px solid var(
 dl.qa dt{font-weight:700;margin-top:8px}
 dl.qa dt:first-child{margin-top:0}
 dl.qa dd{margin:2px 0 0;color:#465263}
+
+/* v2.5 전자서명 */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+input.pin{font-size:18px;letter-spacing:6px;max-width:200px}
+.sigpad{border:1px solid var(--line,#d5d9df);background:#fff;border-radius:4px;padding:6px}
+.sigpad canvas{display:block;width:100%;height:auto;aspect-ratio:560/200;touch-action:none;cursor:crosshair;background:repeating-linear-gradient(transparent 0 149px,#e5e7eb 149px 150px)}
+.sigpad-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;font-size:13px}
+.sumtab{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 10px}
+.sumtab th,.sumtab td{border:1px solid #e1e4e8;padding:4px 8px;text-align:left;vertical-align:top}
+.sumtab th{background:#f6f7f9;width:34%;font-weight:600}
+.agree{border:1px solid #d5d9df;background:#f8fafc;padding:10px 12px;border-radius:4px;font-size:13.5px;line-height:1.6;max-height:220px;overflow:auto}
+.agree p{margin:6px 0 0}
+.pill.bad{background:#fdecec;color:#b42318;border-color:#f3c2bd}
+.signcell{white-space:nowrap}
+.signcell img{height:28px;vertical-align:middle}

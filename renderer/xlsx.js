@@ -61,6 +61,20 @@
     }
   }
 
+  // 전자서명 그림을 서명 칸에 얹어요 (글자는 칸 아래쪽에 남아요)
+  function addSignImage(wb, ws, def, row, cols) {
+    const ci = cols.findIndex((c) => c.sign);
+    if (ci < 0 || !window.ESign) return;
+    const st = window.ESign.status(def, row);
+    if (st.state !== 'ok' || !window.ESign.imgOk(st.sign.img)) return;
+    const r = ws.lastRow;
+    r.height = 58;
+    r.getCell(ci + 1).alignment = { horizontal: 'center', vertical: 'bottom', wrapText: true };
+    r.getCell(ci + 1).font = { name: FONT, size: 7 };
+    const id = wb.addImage({ base64: st.sign.img, extension: 'png' });
+    ws.addImage(id, { tl: { col: ci + 0.1, row: r.number - 1 + 0.05 }, ext: { width: 70, height: 25 } });
+  }
+
   function ledgerSheet(wb, def, rows, settings) {
     const cols = def.print.columns;
     const ws = wb.addWorksheet(def.no.replace(/\s/g, ''));
@@ -81,7 +95,8 @@
     const n = Math.max(sorted.length, def.rowsPerPage || 15);
     for (let i = 0; i < n; i++) {
       const row = sorted[i];
-      dataRow(ws, cols.map((c) => (row ? window.Fmt.fill(def, c.value, row, i + 1) : '')));
+      dataRow(ws, cols.map((c) => (row ? (c.sign && window.ESign ? window.ESign.xlsxText(def, row, window.Fmt.fill(def, c.value, row, i + 1)) : window.Fmt.fill(def, c.value, row, i + 1)) : '')));
+      if (row) addSignImage(wb, ws, def, row, cols);
     }
     if (def.printNote) ws.addRow([def.printNote]).font = { name: FONT, size: 9 };
     ws.addRow([]);
@@ -110,7 +125,7 @@
     const lines = [
       `확인일자 :  ${d ? `${d[0]}년 ${+d[1]}월 ${+d[2]}일` : '      년    월    일'}`,
       `요 청 자 :  소속ㆍ직책 ${doc.reqPos || '              '}    성명 ${doc.reqName || '          '}  (인)`,
-      `확 인 자 :  분임사이버보안담당관    성명 ${doc.confName || '          '}  (인)`,
+      `확 인 자 :  분임사이버보안담당관    성명 ${doc.confName || '          '}  ${def.esign && window.ESign ? (window.ESign.status(def, doc).state === 'ok' ? '(전자서명 ' + window.ESign.fmtAt(window.ESign.status(def, doc).sign.at) + ' · 지문 ' + window.ESign.fp(window.ESign.status(def, doc).sign) + ')' : window.ESign.status(def, doc).state === 'none' ? '(인)' : '(서명 후 수정됨 · 다시 서명 필요)') : '(인)'}`,
     ];
     for (const t of lines) {
       const r = ws.addRow([t]);

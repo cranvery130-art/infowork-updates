@@ -98,6 +98,8 @@
     .sign .row{display:flex;gap:4mm}
     .sign .k{width:26mm;letter-spacing:2px}
     .sign .v{flex:1}
+    .sg{line-height:1.15}.sg img{display:block;height:8mm;max-width:100%;margin:0 auto;object-fit:contain}.sg small,.sgi small{display:block;font-size:6pt;color:#333;white-space:nowrap}.bad{color:#b42318}
+    .sgi{display:inline-block;vertical-align:middle;text-align:center}.sgi img{display:block;height:12mm;margin:0 auto}
     .ul{display:inline-block;min-width:35mm;border-bottom:1px solid #000;text-align:center;padding:0 2mm}
   `;
 
@@ -118,7 +120,7 @@
       for (let i = 0; i < per; i++) {
         const idx = p * per + i;
         const r = rows[idx];
-        html += `<tr style="height:${rowH}mm">` + cols.map((c) => `<td>${r ? nl(fill(def, c.value, r, idx + 1)) : ''}</td>`).join('') + '</tr>';
+        html += `<tr style="height:${rowH}mm">` + cols.map((c) => `<td>${r ? (c.sign && window.ESign ? window.ESign.printCell(def, r, fill(def, c.value, r, idx + 1)) : nl(fill(def, c.value, r, idx + 1))) : ''}</td>`).join('') + '</tr>';
       }
       html += '</tbody></table>';
       if (def.printNote) html += `<div class="pnote">${esc(def.printNote)}</div>`;
@@ -150,7 +152,9 @@
     html += '<div class="sign">';
     html += `<div class="row"><span class="k">확인일자 :</span><span class="v">${d ? `${d[0]}년 ${+d[1]}월 ${+d[2]}일` : '　　　　년　　월　　일'}</span></div>`;
     html += `<div class="row"><span class="k">요 청 자 :</span><span class="v">소속ㆍ직책 <span class="ul">${esc(doc.reqPos || '')}</span>　성명 <span class="ul">${esc(doc.reqName || '')}</span> (인)</span></div>`;
-    html += `<div class="row"><span class="k">확 인 자 :</span><span class="v">분임사이버보안담당관　　　성명 <span class="ul">${esc(doc.confName || '')}</span> (인)</span></div>`;
+    const sg = window.ESign && def.esign ? window.ESign.status(def, doc) : { state: 'none' };
+    const mark = sg.state === 'ok' && window.ESign.imgOk(sg.sign.img) ? `<span class="sgi"><img src="${sg.sign.img}" alt="서명"><small>${esc(window.ESign.fmtAt(sg.sign.at))} · 지문 ${esc(window.ESign.fp(sg.sign))}</small></span>` : sg.state === 'none' ? '(인)' : '<small class="bad">(서명 후 수정됨 · 다시 서명 필요)</small>';
+    html += `<div class="row"><span class="k">확 인 자 :</span><span class="v">분임사이버보안담당관　　　성명 <span class="ul">${esc(doc.confName || '')}</span> ${mark}</span></div>`;
     html += '</div>';
     html += `<div class="foot" style="margin-top:8mm">${esc(window.APP_DEF.SRC)} ${esc(def.no)} · 근거: 제13조·제14조②(6쪽)</div></div>`;
     return html;

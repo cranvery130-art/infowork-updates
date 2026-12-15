@@ -7,6 +7,7 @@
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 
   let DATA = null;
+  let RELEASE_TOOLS = false; // 배포 담당자 도구는 --release-tools 로 켤 때만
   const CLOUD = !!(window.Store && window.Store.isCloud); // 구글 공유판으로 열었을 때
   const cloud = () => (DATA && DATA.cloud) || { access: {}, share: {} };
   /** 화면에 보일 대장: 공유판에서는 내가 편집 권한을 받은 대장만 */
@@ -150,12 +151,15 @@
       };
       const onKey = (e) => { if (e.key === 'Escape') done(false); };
       document.addEventListener('keydown', onKey);
+      // 바깥을 눌러 닫기는 누르기 시작한 곳도 바깥일 때만 (서명을 그리다 밖으로 나가도 닫히지 않게)
+      let downOut = false;
+      wrap.addEventListener('pointerdown', (e) => { downOut = e.target === wrap; });
       wrap.addEventListener('click', (e) => {
         const b = e.target.closest('[data-v]');
         if (b && !b.closest('.modal-body')) {
           const v = b.dataset.v;
           done(v === '__close' || v === 'false' ? false : v === 'true' ? true : v);
-        } else if (e.target === wrap) done(false);
+        } else if (e.target === wrap && downOut) done(false);
       });
       const primary = $('.btn.primary', wrap);
       if (primary) primary.focus();
@@ -558,11 +562,13 @@
     }
     h += '<div class="tablewrap"><table class="list"><thead><tr>';
     if (def.registry) h += '<th>상태</th>';
-    h += def.listColumns.map((k) => `<th>${esc(label(k))}</th>`).join('') + '<th class="act"></th></tr></thead><tbody>';
+    const ES = def.esign && !CLOUD && window.ESign;
+    h += def.listColumns.map((k) => `<th>${esc(label(k))}</th>`).join('') + (ES ? '<th>서명</th>' : '') + '<th class="act"></th></tr></thead><tbody>';
     for (const r of rows) {
       h += `<tr data-row="${r.id}">`;
       if (def.registry) h += `<td>${isActive(r) ? '<span class="pill ok">사용 중</span>' : '<span class="pill">사용 끝</span>'}</td>`;
       h += def.listColumns.map((k) => `<td>${esc(cellValue(def, r, k))}</td>`).join('');
+      if (ES) h += `<td class="signcell">${window.ESign.listCell(def, r)}</td>`;
       h += '<td class="act">';
       if (def.carry && r.outTime && !r.inTime) h += `<button class="btn sm primary" data-return="${r.id}">반입 처리</button>`;
       if (def.kind === 'document') h += `<button class="btn sm" data-print-doc="${r.id}">인쇄</button>`;
@@ -830,6 +836,7 @@
 
   async function saveForm(def, existing) {
     const form = $('#form');
+    const signedBefore = existing && def.esign && window.ESign && window.ESign.status(def, existing).state === 'ok' ? JSON.stringify(existing) : null;
     $$('.field.bad', form).forEach((x) => x.classList.remove('bad'));
     const now = new Date().toISOString();
     let row;
@@ -871,6 +878,10 @@
         }
       }
       row = existing ? Object.assign(existing, v, { updatedAt: now }) : { id: uid(), ...v, createdAt: now, updatedAt: now };
+    }
+    if (signedBefore && window.ESign.status(def, row).state !== 'ok') {
+      const ok = await confirmBox('서명한 기록이에요', '이 기록은 이미 서명했어요. 내용을 바꾸면 <b>"서명 후 바뀜"</b>으로 표시되고 다시 서명받아야 해요. 그래도 저장할까요?', '그래도 저장');
+      if (!ok) { const back = JSON.parse(signedBefore); Object.keys(existing).forEach((k) => delete existing[k]); Object.assign(existing, back); return; }
     }
     if (!existing) rowsOf(def.id).push(row);
     await persist();
@@ -1308,6 +1319,7 @@
         </dl>
       </details>
     </section>`}
+    ${CLOUD || !window.ESign ? '' : window.ESign.settingsHTML()}
     ${CLOUD ? '' : `<section class="formcard narrow" id="updateSec">
       <h4 class="sub">새 버전으로 바꾸기 (업데이트)</h4>
       <p>지금 버전: <b id="appVer">${window.api ? '…' : '브라우저판'}</b></p>
@@ -1320,7 +1332,7 @@
         <dt>"PC 보호" 창이 떠요.</dt><dd>개인이 만든 무료 프로그램이라 나와요. <b>추가 정보 → 실행</b>을 눌러요.</dd>
         <dt>가짜 업데이트는 어떻게 막아요?</dt><dd>새 버전마다 배포 담당자의 <b>서명</b>이 붙어 있어요. 프로그램이 서명을 확인하고, 맞지 않으면 설치하지 않아요.</dd>
       </dl></details>
-      ${window.api.signRelease ? `<details class="more"><summary>배포 담당자 도구</summary><div class="qa">
+      ${window.api.signRelease && RELEASE_TOOLS ? `<details class="more"><summary>배포 담당자 도구</summary><div class="qa">
         <p>새 버전을 내는 사람만 써요. 다른 선생님은 쓸 일이 없어요.</p>
         <ol class="mini"><li><b>서명 열쇠 만들기</b>는 처음 한 번만 해요. 열쇠 파일(.pem) 내용과 암호를 깃허브 저장소의 <b>비밀 금고</b>(Settings → Secrets)에 넣고, 공개 열쇠는 개발자에게 보내요.</li>
           <li>그다음부터는 새 버전을 올리면 깃허브가 비밀 금고의 열쇠로 <b>자동으로 서명</b>해요.</li>
@@ -1425,6 +1437,7 @@
     const imp = e.target.closest('[data-import]'); if (imp) { e.preventDefault(); return importLedger(imp.dataset.import); }
     if (e.target.closest('[data-upd-check]')) { e.preventDefault(); return checkUpdate(false); }
     if (e.target.closest('[data-handover-accept]')) { e.preventDefault(); return acceptHandover(); }
+    if (window.ESign && window.ESign.onClick(e)) return;
     const oc = e.target.closest('[data-opencloud]');
     if (oc) { e.preventDefault(); return openCloud(oc.dataset.opencloud); }
     const sc = e.target.closest('[data-share-create],[data-grant],[data-revoke],[data-copylink]');
@@ -1539,6 +1552,8 @@
       $('.local-badge').title = '공유 대장의 기록은 구글 시트에 저장돼요. 편집 권한을 받은 사람만 열 수 있어요.';
       if (c.start && c.access[c.start]) VIEW = { name: 'ledger', id: c.start };
     }
+    if (!CLOUD && window.api && window.api.releaseTools) { try { RELEASE_TOOLS = await window.api.releaseTools(); } catch (e) { RELEASE_TOOLS = false; } }
+    if (window.ESign && !CLOUD) window.ESign.init({ data: () => DATA, modal, esc, persist, toast, render });
     render();
     $('#guideBtn').addEventListener('click', () => openGuide(false));
     // 만든 곳(양쌤스튜디오) 링크는 기본 브라우저로 열어요

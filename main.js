@@ -195,10 +195,16 @@ const TEST_ENV = app.isPackaged ? {} : process.env;
 const UPDATE_URL = TEST_ENV.INFOWORK_UPDATE_URL || `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
 const UPDATE_PAGE = `https://github.com/${UPDATE_REPO}/releases/latest`;
 // 릴리스 서명 확인용 공개 열쇠(Ed25519). 짝이 되는 비밀 열쇠는 배포 저장소의 비밀 금고(GitHub Secrets)에만 있어요.
+// 두 개까지 믿어요: [0] 지금 쓰는 열쇠, [1] 예비 열쇠(비밀 열쇠는 배포 담당자 구글 드라이브에 보관).
+// 지금 열쇠를 잃어버려도 예비 열쇠로 서명하면 자동 업데이트가 끊기지 않아요. 그때 새 예비 열쇠를 [1]에 넣어요.
 // 비어 있으면 서명 확인을 할 수 없어서 자동 업데이트를 하지 않아요.
-const UPDATE_PUBKEY = TEST_ENV.INFOWORK_UPDATE_PUBKEY || `-----BEGIN PUBLIC KEY-----
+const UPDATE_PUBKEYS = TEST_ENV.INFOWORK_UPDATE_PUBKEY ? [TEST_ENV.INFOWORK_UPDATE_PUBKEY] : [
+  `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAYfRHCCYSg4pnT75J/0KltJZsuocQc/dXdFbCh0X7KSE=
------END PUBLIC KEY-----`;
+-----END PUBLIC KEY-----`,
+].filter((k) => k && k.includes('PUBLIC KEY'));
+// 배포 담당자 도구(서명 열쇠 만들기·릴리스 서명)는 --release-tools 로 켤 때만 보여요. 일반 사용자 화면에는 없어요.
+const RELEASE_TOOLS = !app.isPackaged || process.argv.includes('--release-tools');
 const UPDATE_HOSTS = ['api.github.com', 'github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com', 'github-releases.githubusercontent.com'];
 let upSession = null;
 let upInfo = null; // { version, notes, setupUrl, sumsUrl, name }
@@ -246,11 +252,11 @@ ipcMain.handle('update:check', async () => {
 ipcMain.handle('update:download', async (e) => {
   if (!upInfo) throw new Error('먼저 업데이트를 확인해 주세요.');
   const ses = updaterSession();
-  if (!UPDATE_PUBKEY) throw new Error('이 버전에는 서명 확인 열쇠가 없어서 자동 업데이트를 할 수 없어요. 양쌤스튜디오에서 새 설치 파일을 받아 주세요.');
+  if (!UPDATE_PUBKEYS.length) throw new Error('이 버전에는 서명 확인 열쇠가 없어서 자동 업데이트를 할 수 없어요. 양쌤스튜디오에서 새 설치 파일을 받아 주세요.');
   const sumsBuf = Buffer.from(await (await ses.fetch(upInfo.sumsUrl, { headers: { 'User-Agent': 'InfoWork-Updater' } })).arrayBuffer());
   const sigB64 = (await (await ses.fetch(upInfo.sigUrl, { headers: { 'User-Agent': 'InfoWork-Updater' } })).text()).trim();
   let okSig = false;
-  try { okSig = require('crypto').verify(null, sumsBuf, UPDATE_PUBKEY, Buffer.from(sigB64, 'base64')); } catch (er) { okSig = false; }
+  for (const k of UPDATE_PUBKEYS) { try { if (require('crypto').verify(null, sumsBuf, k, Buffer.from(sigB64, 'base64'))) { okSig = true; break; } } catch (er) { /* 다음 열쇠 */ } }
   if (!okSig) throw new Error('서명이 맞지 않아요. 공식 배포가 아닐 수 있어 설치하지 않았어요.');
   const sumsText = sumsBuf.toString('utf8');
   const line = sumsText.split(/\r?\n/).find((l) => l.trim().endsWith(upInfo.name));
@@ -306,7 +312,9 @@ ipcMain.handle('update:page', () => { shell.openExternal(UPDATE_PAGE); return tr
 
 // ------------------------------------------------------------ 배포 담당자 도구 (릴리스 서명)
 // 비밀 열쇠는 암호로 잠가 파일로만 저장해요. 프로그램은 열쇠를 따로 보관하지 않아요.
+ipcMain.handle('app:releaseTools', () => RELEASE_TOOLS);
 ipcMain.handle('sign:genkey', async (_e, pass) => {
+  if (!RELEASE_TOOLS) throw new Error('배포 담당자 도구가 꺼져 있어요.');
   if (typeof pass !== 'string' || pass.length < 8) throw new Error('암호는 8자 이상으로 정해 주세요.');
   const r = await dialog.showSaveDialog(win, { title: '서명 열쇠 저장 (저장한 뒤 깃허브 비밀 금고에 넣어요)', defaultPath: path.join(app.getPath('documents'), 'infowork-서명열쇠.pem'), filters: [{ name: '열쇠 파일', extensions: ['pem'] }] });
   if (r.canceled || !r.filePath) return null;
@@ -320,6 +328,7 @@ ipcMain.handle('sign:genkey', async (_e, pass) => {
   return { file: r.filePath, publicKey };
 });
 ipcMain.handle('sign:sign', async (_e, pass) => {
+  if (!RELEASE_TOOLS) throw new Error('배포 담당자 도구가 꺼져 있어요.');
   const k = await dialog.showOpenDialog(win, { title: '서명 열쇠 파일 고르기', properties: ['openFile'], filters: [{ name: '열쇠 파일', extensions: ['pem'] }] });
   if (k.canceled || !k.filePaths[0]) return null;
   const f = await dialog.showOpenDialog(win, { title: '릴리스의 SHA256SUMS.txt 고르기', properties: ['openFile'], filters: [{ name: 'SHA256SUMS.txt', extensions: ['txt'] }] });

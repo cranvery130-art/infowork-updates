@@ -44,7 +44,7 @@ jobs:
         run: |
           if ! command -v makensis >/dev/null && [ ! -x '/c/Program Files (x86)/NSIS/makensis.exe' ]; then choco install nsis -y --no-progress; fi
           MAKENSIS="$(command -v makensis || echo '/c/Program Files (x86)/NSIS/makensis.exe')"
-          cd build && "$MAKENSIS" -V2 -DVERSION="$VERSION" installer.nsi
+          cd build && "$MAKENSIS" -V2 -INPUTCHARSET UTF8 -DVERSION="$VERSION" installer.nsi
       - name: 확인값 만들기
         shell: bash
         run: cd dist && sha256sum "InfoWork-Setup-$VERSION.exe" | sed "s/ \*/  /" > SHA256SUMS.txt && cat SHA256SUMS.txt

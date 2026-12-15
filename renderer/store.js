@@ -34,6 +34,8 @@
     d.settings = Object.assign(base.settings, d.settings || {});
     d.ledgers = Object.assign(base.ledgers, d.ledgers || {});
     if (!Array.isArray(d.archives)) d.archives = [];
+    if (!Array.isArray(d.signers)) d.signers = []; // 전자서명 할 사람 (v2.5)
+    if (!Array.isArray(d.signLog)) d.signLog = []; // 전자서명 이력, 지우지 않아요
     d.app = 'infowork';
     d.version = 1;
     return d;
