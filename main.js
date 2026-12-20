@@ -199,8 +199,13 @@ const UPDATE_PAGE = `https://github.com/${UPDATE_REPO}/releases/latest`;
 // 지금 열쇠를 잃어버려도 예비 열쇠로 서명하면 자동 업데이트가 끊기지 않아요. 그때 새 예비 열쇠를 [1]에 넣어요.
 // 비어 있으면 서명 확인을 할 수 없어서 자동 업데이트를 하지 않아요.
 const UPDATE_PUBKEYS = TEST_ENV.INFOWORK_UPDATE_PUBKEY ? [TEST_ENV.INFOWORK_UPDATE_PUBKEY] : [
+  // [0] 지금 열쇠 (2026-12-21)
   `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAYfRHCCYSg4pnT75J/0KltJZsuocQc/dXdFbCh0X7KSE=
+MCowBQYDK2VwAyEAvsHH9K6g+91PMigONzUk1cpNnesGUlHbdggW+EO8l1M=
+-----END PUBLIC KEY-----`,
+  // [1] 예비 열쇠 (2026-12-21, 비밀 열쇠는 금고에 넣지 않음)
+  `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEA8WGPwqNHV1mqzVNRbv09YAJTakTu92XCs4YzAIOri9s=
 -----END PUBLIC KEY-----`,
 ].filter((k) => k && k.includes('PUBLIC KEY'));
 // 배포 담당자 도구(서명 열쇠 만들기·릴리스 서명)는 --release-tools 로 켤 때만 보여요. 일반 사용자 화면에는 없어요.
