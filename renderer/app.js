@@ -646,19 +646,28 @@
     return { byCol, rest };
   }
 
+  // 입력 화면(서식 모양)에서만 칸 순서를 바꿔 보여 줘요. 인쇄·엑셀은 def.print.columns(공식 서식 순서) 그대로예요.
+  function inputCols(def) {
+    const order = def.print.inputOrder;
+    if (!order) return def.print.columns;
+    const byLabel = new Map(def.print.columns.map((c) => [c.label, c]));
+    const picked = order.map((l) => byLabel.get(l)).filter(Boolean);
+    return picked.length === def.print.columns.length ? picked : def.print.columns;
+  }
+
   function paperHead(def) {
-    const head = window.Fmt.headerRows(def.print.columns);
+    const head = window.Fmt.headerRows(inputCols(def));
     return '<thead>' + head.map((hr) => '<tr>' + hr.map((h) => `<th colspan="${h.colspan}" rowspan="${h.rowspan}">${esc(h.label).replace(/\n/g, '<br>')}</th>`).join('') + '</tr>').join('') + '</thead>';
   }
   function colgroup(def, extraCol) {
-    return '<colgroup>' + def.print.columns.map((c) => `<col style="width:${c.width}%">`).join('') + (extraCol ? '<col style="width:48px">' : '') + '</colgroup>';
+    return '<colgroup>' + inputCols(def).map((c) => `<col style="width:${c.width}%">`).join('') + (extraCol ? '<col style="width:48px">' : '') + '</colgroup>';
   }
 
   function paperItemRow(def, item, n) {
     const fm = window.Fmt.fieldMap(def);
     const { byCol } = placeExtras(def, def.fields);
     const vals = (f) => (item ? item[f.key] : resolveDefault(def, f));
-    return `<tr class="item">${def.print.columns.map((c) => cellHTML(def, c, vals, 'it', fm, byCol, `<span class="item-no">${n}</span>`)).join('')}<td class="pc-act"><button type="button" class="btn sm ghost" data-item-del title="이 줄 빼기">빼기</button></td></tr>`;
+    return `<tr class="item">${inputCols(def).map((c) => cellHTML(def, c, vals, 'it', fm, byCol, `<span class="item-no">${n}</span>`)).join('')}<td class="pc-act"><button type="button" class="btn sm ghost" data-item-del title="이 줄 빼기">빼기</button></td></tr>`;
   }
 
   function paperFormHTML(def, row, val, preset) {
@@ -690,12 +699,12 @@
       const shown = others.slice(-4);
       const startNo = others.length - shown.length;
       h += `<table class="ptable">${colgroup(def)}${paperHead(def)}<tbody>`;
-      if (startNo > 0) h += `<tr class="p-more"><td colspan="${def.print.columns.length}">… 앞의 기록 ${startNo}줄은 목록에서 볼 수 있어요</td></tr>`;
+      if (startNo > 0) h += `<tr class="p-more"><td colspan="${inputCols(def).length}">… 앞의 기록 ${startNo}줄은 목록에서 볼 수 있어요</td></tr>`;
       shown.forEach((r, i) => {
-        h += '<tr class="p-old">' + def.print.columns.map((c) => `<td>${esc(window.Fmt.fill(def, c.value, r, startNo + i + 1)).replace(/\n/g, '<br>')}</td>`).join('') + '</tr>';
+        h += '<tr class="p-old">' + inputCols(def).map((c) => `<td>${esc(window.Fmt.fill(def, c.value, r, startNo + i + 1)).replace(/\n/g, '<br>')}</td>`).join('') + '</tr>';
       });
-      h += `<tr class="p-edit">${def.print.columns.map((c) => cellHTML(def, c, val, 'row', fm, {}, others.length + 1)).join('')}</tr>`;
-      h += `<tr class="p-blank">${def.print.columns.map(() => '<td></td>').join('')}</tr></tbody></table>`;
+      h += `<tr class="p-edit">${inputCols(def).map((c) => cellHTML(def, c, val, 'row', fm, {}, others.length + 1)).join('')}</tr>`;
+      h += `<tr class="p-blank">${inputCols(def).map(() => '<td></td>').join('')}</tr></tbody></table>`;
       h += `<p class="p-hint muted">파란 줄에 적으면 돼요. 저장하면 이 줄이 대장에 들어가요.</p>`;
       if (bottom.length) h += `<div class="p-extra wide">${bottom.map((f) => fieldHTML(def, f, val(f), 'row')).join('')}</div>`;
     }
