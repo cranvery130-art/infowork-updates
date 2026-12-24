@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "@electron/fuses": "^1.8.0",
-    "electron": "^45.6.1",
+    "electron": "^45.7.0",
     "electron-builder": "^25.1.8",
     "exceljs": "^4.4.0",
     "resedit": "^2.0.3"
