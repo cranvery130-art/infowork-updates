@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-  await p.addInitScript(() => { try { localStorage.setItem('infowork-guide-hidden', '1'); } catch (e) {} });
+  await p.addInitScript(() => { try { localStorage.setItem('infowork-guide-hidden', '1'); if (!localStorage.getItem('infowork-data-v1')) localStorage.setItem('infowork-data-v1', JSON.stringify({ app: 'infowork', version: 1, settings: { ledgerMode: 'builtin' }, ledgers: {} })); } catch (e) {} }); // v2.6: 예전부터 쓰던 PC(지침 대장)로 시험
   await p.goto(process.env.URL || ('file://' + process.cwd() + '/renderer/index.html'));
   await p.waitForTimeout(500);
   const shot = (n) => p.screenshot({ path: 'test/' + n + '.png' });

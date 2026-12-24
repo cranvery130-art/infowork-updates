@@ -27,6 +27,7 @@ const fs = require('fs');
     L.carry.push({ id: 'c2', equipName: 'USB 메모리', handler: 'B', reason: '출장', outTime: '2024-08-01T09:00', inTime: '', createdAt: now });
     L.dispose7.push({ id: 'd1', confirmDate: '2025-01-10', reqPos: '정보부 교사', reqName: 'A', confName: 'K', items: [{ kind: '불용처리', mgmtNo: '정보부-일반-01', mediaType: 'USB 메모리', method: '물리적 파괴' }], createdAt: now });
     d.settings.warnMB = 1;
+    d.settings.ledgerMode = 'builtin'; // v2.6: 예전부터 쓰던 PC(지침 대장)로 시험
     window.__app.go('settings');
   });
   await p.waitForTimeout(300);

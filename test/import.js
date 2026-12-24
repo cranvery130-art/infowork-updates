@@ -12,6 +12,9 @@ const path = require('path'), os = require('os'), fs = require('fs');
   ws.addRow([]);
   const file = path.join(out, '옛대장.xlsx'); await wb.xlsx.writeFile(file);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'iw-imp-'));
+  // v2.6: 새 설치는 대장 없이 시작하니, 예전부터 쓰던 PC(지침 대장)로 시험해요
+  fs.mkdirSync(path.join(home, '정보업무 프로그램', '기록'), { recursive: true });
+  fs.writeFileSync(path.join(home, '정보업무 프로그램', '기록', 'data.json'), JSON.stringify({ app: 'infowork', version: 1, settings: {}, ledgers: {} }));
   const app = await electron.launch({ executablePath: require(path.join(__dirname, '..', 'node_modules', 'electron')), args: [path.join(__dirname, '..'), '--no-sandbox'], env: { ...process.env, HOME: home, XDG_CONFIG_HOME: home, INFOWORK_UPDATE_URL: 'http://127.0.0.1:9/x' } });
   const p = await app.firstWindow(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => console.log('console:', m.type(), m.text()));
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1280, 800));

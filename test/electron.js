@@ -12,6 +12,9 @@ const fs = require('fs');
     dialog.showSaveDialog = async (_w, o) => ({ canceled: false, filePath: out + '/saved_' + (++n) + '_' + o.defaultPath.split('/').pop() });
   }, out);
   const p = await app.firstWindow();
+  // v2.6: 새 설치는 대장 없이 시작하니, 예전부터 쓰던 PC(지침 대장)로 바꿔서 시험해요
+  await p.waitForSelector('#nav a');
+  await p.evaluate(async () => { const d = window.__app.data; if (d.settings.ledgerMode !== 'builtin') { d.settings.ledgerMode = 'builtin'; await window.Store.save(d); window.__app.render(); } });
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   await p.waitForSelector('#nav a');

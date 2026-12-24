@@ -7,3 +7,10 @@ test/*.xlsx
 *.key
 *열쇠*
 .env
+test/**/*.png
+test/archive_out/
+test/esign/
+test/import/
+test/v14/
+test/custom/
+test/guide/
