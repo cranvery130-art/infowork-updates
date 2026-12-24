@@ -1,0 +1,121 @@
+{
+ "app": "infowork",
+ "version": 1,
+ "settings": {
+  "schoolName": "",
+  "managerRank": "교사",
+  "managerName": "",
+  "subOfficerName": "",
+  "depts": [
+   "정보부",
+   "교무부",
+   "행정실"
+  ],
+  "cycle": "semester",
+  "overdueDays": 7,
+  "warnMB": 1,
+  "spycamManager": "",
+  "retentionYears": 5,
+  "ledgerMode": "builtin",
+  "hiddenLedgers": [],
+  "ledgerOrder": []
+ },
+ "customLedgers": [],
+ "ledgers": {
+  "media": [
+   {
+    "id": "m1",
+    "mgmtNo": "정보부-일반-01",
+    "mediaType": "USB 메모리",
+    "handler": "A",
+    "regDate": "2024-03-02",
+    "disposeDate": "2025-01-10",
+    "disposeMethod": "물리적 파괴",
+    "createdAt": "2026-12-24T07:26:39.674Z"
+   },
+   {
+    "id": "m2",
+    "mgmtNo": "정보부-일반-02",
+    "mediaType": "외장형 HDD",
+    "handler": "B",
+    "regDate": "2024-03-02",
+    "disposeDate": "",
+    "createdAt": "2026-12-24T07:26:39.674Z"
+   }
+  ],
+  "sep": [
+   {
+    "id": "s1",
+    "serial": "S1",
+    "mediaType": "HDD",
+    "handler": "C",
+    "sepDate": "2024-05-01",
+    "disposeDate": "2024-12-01",
+    "disposeMethod": "디가우징",
+    "createdAt": "2026-12-24T07:26:39.674Z"
+   }
+  ],
+  "inspect": [
+   {
+    "id": "i1",
+    "date": "2024-09-10",
+    "cntGen": 2,
+    "abnormal": "무",
+    "inspector": "A",
+    "createdAt": "2026-12-24T07:26:39.674Z"
+   },
+   {
+    "id": "i2",
+    "date": "2026-10-10",
+    "cntGen": 1,
+    "abnormal": "무",
+    "inspector": "A",
+    "createdAt": "2026-12-24T07:26:39.674Z"
+   }
+  ],
+  "carry": [
+   {
+    "id": "c1",
+    "equipName": "노트북",
+    "handler": "B",
+    "reason": "연수",
+    "outTime": "2024-07-01T09:00",
+    "inTime": "2024-07-02T09:00",
+    "createdAt": "2026-12-24T07:26:39.674Z"
+   },
+   {
+    "id": "c2",
+    "equipName": "USB 메모리",
+    "handler": "B",
+    "reason": "출장",
+    "outTime": "2024-08-01T09:00",
+    "inTime": "",
+    "createdAt": "2026-12-24T07:26:39.674Z"
+   }
+  ],
+  "dispose7": [
+   {
+    "id": "d1",
+    "confirmDate": "2025-01-10",
+    "reqPos": "정보부 교사",
+    "reqName": "A",
+    "confName": "K",
+    "items": [
+     {
+      "kind": "불용처리",
+      "mgmtNo": "정보부-일반-01",
+      "mediaType": "USB 메모리",
+      "method": "물리적 파괴"
+     }
+    ],
+    "createdAt": "2026-12-24T07:26:39.674Z"
+   }
+  ],
+  "dispose8": [],
+  "infosys": [],
+  "spycam": []
+ },
+ "archives": [],
+ "savedAt": null,
+ "signers": []
+}

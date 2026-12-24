@@ -77,7 +77,7 @@
 
   function ledgerSheet(wb, def, rows, settings) {
     const cols = def.print.columns;
-    const ws = wb.addWorksheet(def.no.replace(/\s/g, ''));
+    const ws = wb.addWorksheet(def.no.replace(/[\s\\/?*[\]:]/g, '').slice(0, 31) || '대장');
     setupSheet(ws, def, cols);
     titleRows(ws, def, cols.length, settings);
     const hl = window.Fmt.headLines(def, settings);
@@ -100,7 +100,7 @@
     }
     if (def.printNote) ws.addRow([def.printNote]).font = { name: FONT, size: 9 };
     ws.addRow([]);
-    ws.addRow([window.Fmt.srcOf(def)]).font = { name: FONT, size: 8, color: { argb: 'FF555555' } };
+    if (window.Fmt.srcOf(def)) ws.addRow([window.Fmt.srcOf(def)]).font = { name: FONT, size: 8, color: { argb: 'FF555555' } };
   }
 
   function documentSheet(wb, def, doc, idx) {

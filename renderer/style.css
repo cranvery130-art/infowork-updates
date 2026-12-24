@@ -351,3 +351,41 @@ input.pin{font-size:18px;letter-spacing:6px;max-width:200px}
 .pill.bad{background:#fdecec;color:#b42318;border-color:#f3c2bd}
 .signcell{white-space:nowrap}
 .signcell img{height:28px;vertical-align:middle}
+
+/* ---------------- 우리 학교 대장 만들기 (v2.6) */
+#nav a.nav-add{color:var(--navy);font-weight:700;justify-content:flex-start}
+.start-box{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--navy);padding:22px 26px;max-width:860px}
+.start-box h3{margin:0 0 8px;font-size:17px}
+.start-box > p{margin:0 0 14px}
+.start-box ol.steps{margin-top:16px}
+.start-box ol.steps li{display:list-item;margin-left:18px;border-bottom:0;padding:3px 0}
+.lm-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:2px dashed var(--navy-line);background:var(--navy-soft);padding:18px 16px;margin:4px 0;transition:background-color .15s ease-out,border-color .15s ease-out;cursor:default}
+.lm-drop.big{padding:38px 20px}
+.lm-drop.big b{font-size:16px}
+.lm-drop.over{border-color:var(--navy);background:#dde7f3}
+.lm-drop small{max-width:520px}
+.lm-drop:focus-visible{outline:2px solid #3a6db0;outline-offset:2px}
+.my-ledgers ul.mini li a{flex:1}
+.modal.lm{width:min(1100px,100%)}
+.lm-top{grid-template-columns:repeat(2,minmax(0,1fr));--label-w:118px}
+.lm-chk{display:flex;align-items:center;gap:6px;min-height:32px;font-size:13px}
+.lm-msg{background:var(--bad-soft);color:var(--bad);border-left:4px solid var(--bad);padding:8px 12px;font-weight:700}
+table.lm-cols{border-collapse:collapse;width:100%;font-size:13px;margin:4px 0 8px}
+table.lm-cols th,table.lm-cols td{border:1px solid var(--line);padding:3px 5px;vertical-align:middle}
+table.lm-cols th{background:var(--th);font-weight:700;white-space:nowrap}
+table.lm-cols input:not([type=checkbox]),table.lm-cols select{width:100%;height:28px;font:inherit;font-size:13px;border:1px solid var(--field);border-radius:2px;padding:0 6px;background:#fff}
+table.lm-cols input:disabled{background:#f3f4f6}
+table.lm-cols .lm-ord{width:62px;white-space:nowrap;text-align:center}
+table.lm-cols .lm-ord .btn{padding:0 5px}
+table.lm-cols .lm-req{width:56px;text-align:center}
+table.lm-cols .lm-w{width:66px}
+.lm-paper{border:1px solid var(--line);background:#fff;padding:14px 16px;overflow:auto}
+.lm-paper .p-title{font-size:16px;font-weight:700;text-align:center;margin:2px 0 8px}
+.lm-paper .p-formno{font-size:12px}
+.lm-paper .p-mgr{text-align:right;font-size:12.5px;margin-bottom:4px}
+.lm-paper table{width:100%;border-collapse:collapse;table-layout:fixed}
+.lm-paper th,.lm-paper td{border:1px solid #333;font-size:12px;padding:4px;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.lm-paper th{background:#eee}
+.lm-paper td{height:24px}
+.btable.ledgers td{vertical-align:middle}
+.btable.ledgers .btn{margin:1px 2px 1px 0}

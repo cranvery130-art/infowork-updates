@@ -7,21 +7,27 @@
   function dashboard(opt) {
     const nav = opt.cloud && !opt.isOwner
       ? ['내가 맡은 대장']
-      : ['휴대용 매체 등록', '분리 저장매체 등록', '정기 점검', '반출·입', '불용·재사용 확인서', '정보시스템(IP)', '불법촬영카메라 점검'];
+      : opt.custom ? ['(넣은 서식) 대장 1', '(넣은 서식) 대장 2', '＋ 대장 추가'] : ['휴대용 매체 등록', '분리 저장매체 등록', '정기 점검', '반출·입', '불용·재사용 확인서', '정보시스템(IP)', '불법촬영카메라 점검'];
     return `<div class="g-dash" aria-hidden="true">
       <div class="g-top"><b>정보업무 프로그램</b><span class="g-btn">가이드</span><i class="g-n" style="left:150px;top:4px">1</i><span class="g-right">학교명 · 저장 위치</span></div>
       <div class="g-body">
         <div class="g-side"><i class="g-n" style="right:6px;top:6px">2</i>
           <div class="g-item on">홈</div>${nav.map((n) => `<div class="g-item">${esc(n)}</div>`).join('')}
           <div class="g-item set">${opt.cloud ? '설정 · 공유 권한' : '설정 · 백업'}</div><i class="g-n" style="right:6px;bottom:6px">6</i></div>
-        <div class="g-main">
+        <div class="g-main">${opt.custom ? `
+          <div class="g-h">내 대장</div>
+          <div class="g-cards">
+            <div class="g-card"><b>대장 서식 넣기</b><span>엑셀·한글 파일을 끌어다 놓기</span></div>
+            <div class="g-card"><b>내 대장</b><span>3건 · 새로 쓰기</span></div>
+            <i class="g-n" style="right:4px;top:-8px">3</i>
+          </div>` : `
           <div class="g-h">오늘 챙길 일</div>
           <div class="g-cards">
             <div class="g-card warn"><b>정기 점검</b><span>아직 안 함</span></div>
             <div class="g-card"><b>반출 중</b><span>1건 · 3일째</span></div>
             <div class="g-card warn"><b>불법촬영카메라</b><span>이번 학기 점검 전</span></div>
             <i class="g-n" style="right:4px;top:-8px">3</i>
-          </div>
+          </div>`}
           <div class="g-h">대장 화면</div>
           <div class="g-ledger"><span class="g-act">인쇄 · PDF · 엑셀</span><span class="g-act pri">새로 쓰기</span><i class="g-n" style="right:4px;top:-8px">5</i>
             <table><tr><th>일자</th><th>장비명</th><th>취급자</th><th>사유</th></tr><tr class="g-old"><td>12. 1.</td><td>USB</td><td>김○○</td><td>연수</td></tr><tr class="g-edit"><td>12. 4.</td><td>노트북</td><td></td><td></td></tr></table>
@@ -35,10 +41,10 @@
     const items = [
       ['가이드', '이 안내를 언제든 다시 열어요.'],
       ['대장 메뉴', opt.cloud && !opt.isOwner ? '관리자가 권한을 준 대장만 보여요.' : '종이 관리대장 하나가 메뉴 하나예요. 숫자는 지금 기록 수예요.'],
-      ['오늘 챙길 일', '이번 학기 점검을 했는지, 반출하고 안 돌아온 매체가 있는지 알려 줘요. 노란색·빨간색이면 할 일이 있어요.'],
+      opt.custom ? ['대장 만들기', '학교에서 쓰는 대장 서식(엑셀 .xlsx, 한글 .hwp·.hwpx)을 넣으면 표 제목과 칸 이름을 읽어 대장을 만들어요. 칸 이름·종류는 만들기 전에 고칠 수 있어요.'] : ['오늘 챙길 일', '이번 학기 점검을 했는지, 반출하고 안 돌아온 매체가 있는지 알려 줘요. 노란색·빨간색이면 할 일이 있어요.'],
       ['파란 줄에 적기', '"새로 쓰기"를 누르면 종이 서식과 같은 표가 나와요. 파란 줄에 칸 순서대로 적고 저장해요. 칸을 누르면 작성법이 위에 떠요.'],
       ['인쇄 · PDF · 엑셀', '종이 서식과 같은 모양으로 뽑아 서명하거나 파일로 보관해요.'],
-      [opt.cloud ? '설정 · 공유 권한' : '설정 · 백업', opt.cloud ? '대장마다 선생님 구글 계정에 권한을 주고 회수해요. 담당자가 바뀌면 여기서 인계해요.' : '학교명·관리자 이름, 전자서명할 사람 등록, 백업 파일, 기록 정리, 구글 공유판 주소를 적어요.'],
+      [opt.cloud ? '설정 · 공유 권한' : '설정 · 백업', opt.cloud ? '대장마다 선생님 구글 계정에 권한을 주고 회수해요. 담당자가 바뀌면 여기서 인계해요.' : opt.custom ? '학교명·관리자 이름, 대장 관리(순서·숨기기·칸 고치기·원본 서식 열기), 백업 파일, 기록 정리를 해요.' : '학교명·관리자 이름, 전자서명할 사람 등록, 백업 파일, 기록 정리, 구글 공유판 주소를 적어요.'],
     ];
     return `<ol class="g-legend">${items.map(([k, v], i) => `<li><i class="g-n s">${i + 1}</i><div><b>${esc(k)}</b><p>${esc(v)}</p></div></li>`).join('')}</ol>`;
   }
@@ -53,6 +59,15 @@
         ['파란 줄에 적기', '종이 서식처럼 생긴 표의 파란 줄에 칸 순서대로 적어요. * 표시 칸은 꼭 적어요.'],
         ['저장', '저장을 누르면 관리자도 바로 볼 수 있어요. 잘못 적었으면 목록에서 "수정"을 눌러요.'],
       ].map(stepCard).join('')}</div><p class="muted">일이 끝나면 관리자가 권한을 회수해요. 그 뒤에는 링크를 눌러도 열리지 않아요.</p>` });
+      return list;
+    }
+    if (opt.custom) {
+      list.push({ title: '대장 만드는 순서', html: `<div class="g-steps">${[
+        ['서식 넣기', '홈의 넣는 곳이나 왼쪽 <b>＋ 대장 추가</b>에 학교 대장 서식 파일을 끌어다 놓거나 [파일 고르기]로 골라요. 엑셀(.xlsx)·한글(.hwp, .hwpx)을 읽어요.'],
+        ['칸 확인', '읽어 온 <b>대장 이름</b>과 <b>칸 이름</b>을 확인해요. 칸 종류(글·날짜·숫자·고르기·연번·서명)를 고르고, 필요 없는 칸은 빼요. 아래 미리보기가 인쇄 모양이에요.'],
+        ['적기', '대장의 <b>새로 쓰기</b>를 누르면 서식과 같은 표가 나와요. 파란 줄에 적고 저장해요. 엑셀로 적던 옛 기록은 <b>옛 기록 불러오기</b>로 옮겨요.'],
+        ['인쇄·보관', '<b>인쇄 · PDF · 엑셀</b>로 서식 모양대로 뽑아 서명·보관해요. 넣은 원본 서식은 대장 화면이나 설정에서 <b>원본 서식 열기</b>로 다시 볼 수 있어요.'],
+      ].map(stepCard).join('')}</div><p class="muted">원본 서식과 기록은 이 PC 안에만 저장돼요. 백업 파일 하나에 대장·원본 서식·기록이 모두 들어가요.</p>` });
       return list;
     }
     list.push({ title: '업무 흐름', html: `<div class="g-steps">${[

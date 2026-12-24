@@ -21,7 +21,11 @@
         warnMB: isDesktop ? 10 : 3,
         spycamManager: '',
         retentionYears: 5,
+        ledgerMode: 'custom', // 새로 설치: 대장 없이 시작해서 서식으로 직접 만들어요 (v2.6)
+        hiddenLedgers: [],
+        ledgerOrder: [],
       },
+      customLedgers: [],
       ledgers,
       archives: [],
       savedAt: null,
@@ -31,7 +35,22 @@
   function normalize(d) {
     const base = emptyData();
     if (!d || typeof d !== 'object') return base;
+    // v2.6 전에 만든 기록(예전부터 쓰던 PC·옛 백업)은 지침 대장 8개를 그대로 보여 줘요
+    const mode = d.settings && (d.settings.ledgerMode === 'custom' || d.settings.ledgerMode === 'builtin') ? d.settings.ledgerMode : 'builtin';
     d.settings = Object.assign(base.settings, d.settings || {});
+    d.settings.ledgerMode = mode;
+    if (!Array.isArray(d.settings.hiddenLedgers)) d.settings.hiddenLedgers = [];
+    if (!Array.isArray(d.settings.ledgerOrder)) d.settings.ledgerOrder = [];
+    if (!Array.isArray(d.customLedgers)) d.customLedgers = [];
+    // 백업 파일에서 온 대장 정보는 모양을 확인해요(칸 키·종류가 이상하면 빼요)
+    const TYPES = ['text', 'textarea', 'date', 'datetime', 'number', 'select', 'serial', 'sign'];
+    d.customLedgers = d.customLedgers.filter((x) => x && typeof x.id === 'string' && /^u[a-z0-9]{1,30}$/.test(x.id) && Array.isArray(x.fields) && typeof x.title === 'string')
+      .map((x) => {
+        x.fields = x.fields.filter((f) => f && /^c\d{1,3}$/.test(f.key) && TYPES.includes(f.type) && typeof f.label === 'string')
+          .map((f) => ({ ...f, group: typeof f.group === 'string' ? f.group : '', options: Array.isArray(f.options) ? f.options.map(String) : [], width: Number(f.width) || 10 }));
+        if (x.form && (typeof x.form.name !== 'string' || (x.form.b64 && typeof x.form.b64 !== 'string'))) x.form = null;
+        return x;
+      });
     d.ledgers = Object.assign(base.ledgers, d.ledgers || {});
     if (!Array.isArray(d.archives)) d.archives = [];
     if (!Array.isArray(d.signers)) d.signers = []; // 전자서명 할 사람 (v2.5)

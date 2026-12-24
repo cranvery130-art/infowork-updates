@@ -36,7 +36,7 @@
   }
 
   /** 대장마다 다른 제목·머리줄·출처를 한곳에서 만들어요. */
-  function srcOf(def) { return def.src || `${window.APP_DEF.SRC} ${def.no}`; }
+  function srcOf(def) { return def.src != null ? def.src : `${window.APP_DEF.SRC} ${def.no}`; }
   function subst(t, s) {
     s = s || {};
     return String(t).replace(/\{school\}/g, s.schoolName || 'OOOO학교').replace(/\{setting:(\w+)\}/g, (_, k) => s[k] || '');
@@ -124,7 +124,7 @@
       }
       html += '</tbody></table>';
       if (def.printNote) html += `<div class="pnote">${esc(def.printNote)}</div>`;
-      html += `<div class="foot">${esc(srcOf(def))}${total > 1 ? ` · ${p + 1}/${total}쪽` : ''}</div></div>`;
+      html += `<div class="foot">${esc(srcOf(def))}${total > 1 ? `${srcOf(def) ? ' · ' : ''}${p + 1}/${total}쪽` : ''}</div></div>`;
     }
     return html;
   }

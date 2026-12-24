@@ -152,6 +152,26 @@ ipcMain.handle('file:openBinary', async (_e, { filters }) => {
   return { name: path.basename(r.filePaths[0]), base64: fs.readFileSync(r.filePaths[0]).toString('base64') };
 });
 
+// 직접 만든 대장의 원본 서식 열기(v2.6): 기록 안에 보관한 서식을 기록 폴더\서식 에 꺼내 한글·엑셀로 열어요.
+// 서식 파일 형식(xlsx·hwp·hwpx·csv)만 열고, 이름은 프로그램이 정해요(실행 파일은 열지 않아요).
+const FORM_DIR = path.join(DATA_DIR, '서식');
+ipcMain.handle('form:open', async (_e, { name, base64 }) => {
+  const ext = (String(name || '').match(/\.(xlsx|hwp|hwpx|csv)$/i) || [])[1];
+  if (!ext || typeof base64 !== 'string' || base64.length > 8 * 1048576) return false;
+  const stem = path.basename(String(name)).slice(0, -(ext.length + 1)).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/^\.+/, '_').slice(0, 80) || '서식';
+  fs.mkdirSync(FORM_DIR, { recursive: true });
+  const buf = Buffer.from(base64, 'base64');
+  let target = '';
+  for (let i = 1; i < 20 && !target; i++) { // 한글·엑셀에서 열어 둔 파일은 덮어쓸 수 없어서 이름 뒤에 (2)를 붙여요
+    const t = path.join(FORM_DIR, `${stem}${i > 1 ? `(${i})` : ''}.${ext.toLowerCase()}`);
+    if (path.dirname(t) !== FORM_DIR) return false;
+    try { fs.writeFileSync(t, buf); target = t; } catch (e) { /* 다음 이름으로 */ }
+  }
+  if (!target) return false;
+  const err = await shell.openPath(target);
+  return !err;
+});
+
 ipcMain.handle('file:open', async (_e, { filters }) => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters });
   if (r.canceled || !r.filePaths[0]) return null;

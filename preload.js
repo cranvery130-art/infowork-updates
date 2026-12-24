@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('api', {
   writeToDir: (opts) => ipcRenderer.invoke('dir:write', opts),
   openExternal: (url) => ipcRenderer.invoke('open:external', url),
   openDir: (dir) => ipcRenderer.invoke('dir:open', dir),
+  openForm: (opts) => ipcRenderer.invoke('form:open', opts),
   printHtml: (html, opts) => ipcRenderer.invoke('print:html', html, opts),
   savePdf: (html, opts) => ipcRenderer.invoke('print:pdf', html, opts),
 });

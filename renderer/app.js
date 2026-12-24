@@ -1,7 +1,7 @@
 /* 정보업무 프로그램 화면 · © 2026 양쌤스튜디오 (https://yangssaem.com/) */
 (function () {
   const { LEDGERS, DELETE_TABLE } = window.APP_DEF;
-  const DEFS = Object.fromEntries(LEDGERS.map((d) => [d.id, d]));
+  let DEFS = Object.fromEntries(LEDGERS.map((d) => [d.id, d]));
   const { esc, fmtDate, pad } = window.Fmt;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -10,8 +10,20 @@
   let RELEASE_TOOLS = false; // 배포 담당자 도구는 --release-tools 로 켤 때만
   const CLOUD = !!(window.Store && window.Store.isCloud); // 구글 공유판으로 열었을 때
   const cloud = () => (DATA && DATA.cloud) || { access: {}, share: {} };
-  /** 화면에 보일 대장: 공유판에서는 내가 편집 권한을 받은 대장만 */
-  const visibleLedgers = () => (CLOUD ? LEDGERS.filter((d) => cloud().access[d.id]) : LEDGERS);
+  /** 새로 설치한 PC는 대장 없이 시작해서 선생님이 서식으로 직접 만들어요(v2.6). 예전부터 쓰던 PC는 지침 대장 그대로예요. */
+  const customMode = () => !CLOUD && DATA && DATA.settings.ledgerMode === 'custom';
+  const customDefs = () => (CLOUD || !window.LedgerMaker ? [] : (DATA.customLedgers || []).map((x) => window.LedgerMaker.toDef(x)));
+  /** 이 PC에 있는 모든 대장(숨긴 것 포함), 정한 순서대로 */
+  function allLedgers() {
+    const list = (customMode() ? [] : LEDGERS).concat(customDefs());
+    const order = (DATA && DATA.settings.ledgerOrder) || [];
+    const pos = (d) => { const i = order.indexOf(d.id); return i < 0 ? 1000 + list.indexOf(d) : i; };
+    return list.slice().sort((a, b) => pos(a) - pos(b));
+  }
+  function rebuildDefs() { DEFS = Object.fromEntries(LEDGERS.concat(customDefs()).map((d) => [d.id, d])); }
+  const isHidden = (id) => ((DATA && DATA.settings.hiddenLedgers) || []).includes(id);
+  /** 화면에 보일 대장: 공유판에서는 내가 편집 권한을 받은 대장만, PC에서는 숨기지 않은 대장 */
+  const visibleLedgers = () => (CLOUD ? LEDGERS.filter((d) => cloud().access[d.id]) : allLedgers().filter((d) => !isHidden(d.id)));
   let VIEW = { name: 'home' };
   const listState = {}; // 대장별 검색어·필터
 
@@ -191,9 +203,11 @@
         html += `<a href="#" data-go="ledger:${d.id}" class="${cur === d.id ? 'on' : ''}"><span class="lab">${esc(d.menu)}<small>${esc(d.no)}</small></span>${badge || `<span class="cnt">${n}</span>`}</a>`;
       }
     }
+    if (!CLOUD) html += `${customMode() && !visibleLedgers().length ? '' : '<div class="nav-sec"></div>'}<a href="#" data-lm-add class="nav-add">＋ 대장 추가</a>`;
     if (!CLOUD || cloud().isOwner) html += `<div class="nav-sec"></div><a href="#" data-go="settings" class="${cur === 'settings' ? 'on' : ''}">${CLOUD ? '설정 · 공유 권한' : '설정 · 백업'}</a>`;
     $('#nav').innerHTML = html;
     $('#schoolName').textContent = DATA.settings.schoolName || '학교명을 설정에서 적어 주세요';
+    const sub = $('.top-sub'); if (sub) sub.textContent = customMode() ? '학교 업무 대장' : '저장매체 보안관리 대장';
   }
 
   function go(target) {
@@ -209,7 +223,8 @@
     main.scrollTop = 0;
     if (CLOUD && (VIEW.name === 'ledger' || VIEW.name === 'form') && !cloud().access[VIEW.id]) VIEW = { name: 'home' };
     if (CLOUD && VIEW.name === 'settings' && !cloud().isOwner) VIEW = { name: 'home' };
-    if (VIEW.name === 'home') main.innerHTML = CLOUD ? cloudHomeHTML() : homeHTML();
+    if ((VIEW.name === 'ledger' || VIEW.name === 'form') && !DEFS[VIEW.id]) VIEW = { name: 'home' };
+    if (VIEW.name === 'home') main.innerHTML = CLOUD ? cloudHomeHTML() : customMode() ? customHomeHTML() : homeHTML();
     else if (VIEW.name === 'settings') return renderSettings(main);
     else if (VIEW.name === 'ledger') main.innerHTML = ledgerHTML(DEFS[VIEW.id]);
     else if (VIEW.name === 'form') return renderForm(main, DEFS[VIEW.id], VIEW.rowId, VIEW.preset);
@@ -405,7 +420,7 @@
     const st = inspectionStatus();
     const out = rowsOf('carry').filter((r) => r.outTime && !r.inTime).sort((a, b) => a.outTime.localeCompare(b.outTime));
     const over = Number(s.overdueDays) || 7;
-    const recent = LEDGERS.flatMap((d) => rowsOf(d.id).map((r) => ({ d, r }))).sort((a, b) => String(b.r.updatedAt).localeCompare(String(a.r.updatedAt))).slice(0, 6);
+    const recent = allLedgers().flatMap((d) => rowsOf(d.id).map((r) => ({ d, r }))).sort((a, b) => String(b.r.updatedAt).localeCompare(String(a.r.updatedAt))).slice(0, 6);
     let html = '<div class="page-head"><div><h2>오늘 챙길 일</h2><p class="muted">' + esc(fmtDate(today())) + ' · 점검 주기: ' + CYCLE_NAME[s.cycle || 'semester'] + '마다</p></div></div>';
     html += updateBannerHTML();
 
@@ -470,6 +485,9 @@
     if (new Date().getMonth() === 11) html += '<p><b>12월</b>: 올해 점검 결과를 자료집계시스템으로 내요 (Ⅳ-4, 6쪽).</p>';
     html += `<div class="card-act"><button class="btn primary" data-new="spycam">점검 기록하기</button></div></section>`;
 
+    // 직접 만든 대장 (예전부터 쓰던 PC에서도 서식으로 대장을 더할 수 있어요)
+    html += myLedgersCardHTML(customDefs().filter((d) => !isHidden(d.id)), '우리 학교 대장');
+
     // 최근 기록
     html += '<section class="card"><div class="card-top"><h3>최근 기록</h3></div>';
     if (!recent.length) html += '<p class="muted">아직 기록이 없어요.</p>';
@@ -489,6 +507,50 @@
     return html;
   }
 
+  // ---------------------------------------------------------------- 홈 (새로 설치: 직접 만든 대장)
+  function myLedgersCardHTML(list, head) {
+    let h = `<section class="card my-ledgers"><div class="card-top"><h3>${esc(head)}</h3><button class="btn sm" data-lm-add>＋ 대장 추가</button></div>`;
+    if (!list.length) h += '<p class="muted">학교에서 쓰는 대장 서식(엑셀·한글)을 넣으면 대장이 생겨요.</p>';
+    else h += '<ul class="mini">' + list.map((d) => {
+      const rows = rowsOf(d.id);
+      const last = rows.map((r) => String(r.updatedAt || '')).sort().pop();
+      return `<li><a href="#" data-go="ledger:${d.id}"><b>${esc(d.title)}</b></a><span class="muted">${rows.length}건${last ? ' · 마지막 ' + esc(fmtDate(last.slice(0, 10))) : ''}</span><button class="btn sm primary" data-new="${d.id}">새로 쓰기</button></li>`;
+    }).join('') + '</ul>';
+    return h + '</section>';
+  }
+  function customHomeHTML() {
+    const s = DATA.settings;
+    const list = visibleLedgers();
+    let html = `<div class="page-head"><div><h2>${list.length ? '내 대장' : '대장 만들기'}</h2><p class="muted">${esc(fmtDate(today()))}</p></div></div>`;
+    html += updateBannerHTML();
+    const sizeMB = window.Store.sizeOf(DATA) / 1048576;
+    if (sizeMB >= (Number(s.warnMB) || 10)) html += `<div class="banner warn"><span>기록이 <b>${sizeMB.toFixed(1)}MB</b>로 많아졌어요 (알림 기준 ${esc(s.warnMB)}MB). <b>기록 정리</b>로 지난 기록을 대장별 엑셀 파일로 내보내고 지워 주세요.</span> <button class="btn sm" data-archive>기록 정리</button></div>`;
+    if (!list.length) {
+      const hiddenN = allLedgers().length;
+      html += `<div class="start-box"><h3>학교에서 쓰는 대장 서식을 넣어 주세요</h3>
+        <p>학교마다 관리하는 대장과 서식이 달라서, 이 프로그램은 <b>빈 상태</b>로 시작해요. 쓰고 있는 대장 서식 파일을 넣으면 표의 <b>제목</b>과 <b>칸 이름</b>을 읽어 대장을 만들어 줘요.</p>
+        ${window.LedgerMaker ? window.LedgerMaker.dropHTML(true) : ''}
+        <ol class="mini steps"><li>서식 파일을 넣어요 (엑셀 .xlsx, 한글 .hwp·.hwpx).</li><li>읽어 온 칸 이름과 종류(글·날짜·숫자·고르기·서명)를 확인하고 고쳐요.</li><li>[대장 만들기]를 누르면 왼쪽 메뉴에 대장이 생겨요. [새로 쓰기]로 서식 모양 그대로 적고, 인쇄·PDF·엑셀로 뽑아요.</li></ol>
+        ${hiddenN ? `<p class="muted">숨긴 대장이 ${hiddenN}개 있어요. <a href="#" data-go="settings">설정 → 대장 관리</a>에서 다시 보이게 할 수 있어요.</p>` : ''}</div>`;
+      return html;
+    }
+    if (!s.schoolName) html += `<div class="banner"><span>처음이면 <b>설정</b>에서 학교명과 관리자(직급·성명)를 적어 주세요. 인쇄할 때 서식에 들어가요.</span> <button class="btn sm" data-go="settings">설정 열기</button></div>`;
+    html += '<div class="cards">' + myLedgersCardHTML(list, '내 대장');
+    const recent = list.flatMap((d) => rowsOf(d.id).map((r) => ({ d, r }))).sort((a, b) => String(b.r.updatedAt).localeCompare(String(a.r.updatedAt))).slice(0, 8);
+    html += '<section class="card"><div class="card-top"><h3>최근 기록</h3></div>';
+    html += recent.length ? '<ul class="mini">' + recent.map(({ d, r }) => `<li><a href="#" data-edit="${d.id}:${r.id}"><span class="tag">${esc(d.menu)}</span>${esc(rowTitle(d, r))}</a><span class="muted">${esc(fmtDate((r.updatedAt || '').slice(0, 10)))}</span></li>`).join('') + '</ul>' : '<p class="muted">아직 기록이 없어요.</p>';
+    html += '</section>';
+    html += `<section class="card"><div class="card-top"><h3>대장 더 넣기</h3></div>${window.LedgerMaker ? window.LedgerMaker.dropHTML(false) : ''}</section></div>`;
+    html += `<details class="how"><summary>이 프로그램은 이렇게 써요</summary><ol>
+      <li>왼쪽 아래 <b>＋ 대장 추가</b>나 홈의 넣는 곳에 학교 대장 서식(엑셀·한글)을 넣어요. 칸 이름을 읽어 대장을 만들어요.</li>
+      <li>대장을 누르고 <b>새로 쓰기</b>를 누르면 서식과 같은 표가 나와요. 파란 줄에 적고 저장해요.</li>
+      <li><b>인쇄 · PDF · 엑셀</b>로 서식 모양 그대로 뽑아 서명하거나 보관해요.</li>
+      <li>예전에 엑셀로 적던 기록은 대장 화면의 <b>옛 기록 불러오기</b>로 한 번에 옮겨요.</li>
+      <li>칸을 고치거나 대장을 숨기려면 <b>설정 → 대장 관리</b>에서 해요. 넣은 원본 서식도 거기서 다시 열 수 있어요.</li>
+      <li>가끔 <b>설정 · 백업</b>에서 백업 파일을 만들어 두세요. 직접 만든 대장과 원본 서식도 백업 파일에 같이 들어가요.</li></ol></details>`;
+    return html;
+  }
+
   function rowTitle(def, r) {
     if (def.kind === 'document') return `${fmtDate(r.confirmDate)} 확인서 (${(r.items || []).length}점)`;
     if (def.id === 'media') return `${r.mgmtNo || ''} ${r.mediaType || ''}`;
@@ -497,11 +559,18 @@
     if (def.id === 'carry') return `${r.equipName || ''} ${r.mgmtNo || ''} ${r.reason || ''}`;
     if (def.id === 'infosys') return `${r.mgmtNo || r.kind || ''} ${r.mgmtNo ? r.kind || '' : ''} ${r.ip || ''}`.replace(/\s+/g, ' ').trim();
     if (def.id === 'spycam') return `${fmtDate(r.date)} ${r.type || ''} (${r.action || '-'})`;
+    if (def.custom) return def.fields.slice(0, 3).map((f) => window.Fmt.display(def, f.key, r[f.key])).filter(Boolean).join(' · ') || '(빈 기록)';
     return String(r[def.titleKey] || '');
   }
 
   // ---------------------------------------------------------------- 대장 목록
   function basisHTML(def) {
+    if (def.custom) {
+      const f = def.form;
+      return `<div class="basis"><p>${esc(def.summary)}</p><p>칸: ${def.print.columns.map((c) => esc((c.group ? c.group + ' ' : '') + c.label.replace(/\n/g, ' '))).join(' · ')}</p>
+        <p>${f ? `원본 서식: <b>${esc(f.name)}</b>${f.kept ? '' : ' <span class="muted">(5MB가 넘어 보관하지 않았어요)</span>'}` : '원본 서식 없음'}</p>
+        <div class="btnrow">${f && f.kept ? `<button class="btn sm" data-lm-open="${def.id}">원본 서식 열기</button>` : ''}<button class="btn sm" data-lm-edit="${def.id}">칸 고치기</button><button class="btn sm ghost" data-lm-replace="${def.id}">서식 바꾸기</button></div></div>`;
+    }
     let h = `<div class="basis"><p>${esc(def.summary)}</p><table class="btable"><thead><tr><th>근거</th><th>쪽</th><th>쉽게 말하면</th></tr></thead><tbody>`;
     h += def.basis.map((b) => `<tr><td class="nowrap">${esc(b[0])}</td><td class="nowrap">${esc(b[1])}</td><td>${esc(b[2])}</td></tr>`).join('');
     h += '</tbody></table>';
@@ -553,7 +622,7 @@
     let h = `<div class="page-head"><div><div class="formno">${esc(def.no)}</div><h2>${esc(def.title)}</h2></div>
       <div class="head-act">${def.kind === 'ledger' ? `<button class="btn" data-import="${def.id}" title="예전 대장(엑셀)에서 기록을 불러와요">옛 기록 불러오기</button>` : ''}<button class="btn" data-preview="${def.id}">인쇄 · PDF · 엑셀</button><button class="btn primary" data-new="${def.id}">새로 쓰기</button></div></div>`;
     if (!CLOUD && (DATA.settings.cloudLedgers || []).includes(def.id)) h += `<div class="banner"><span>이 대장은 <b>구글 공유판</b>에서 함께 관리해요. 다른 선생님이 적은 기록은 공유판에 있어요.</span> <button class="btn sm" data-opencloud="${def.id}">공유판에서 열기</button></div>`;
-    h += `<details class="guide" ${rowsOf(def.id).length ? '' : 'open'}><summary>작성법과 근거 (조문·쪽)</summary>${basisHTML(def)}</details>`;
+    h += `<details class="guide" ${rowsOf(def.id).length ? '' : 'open'}><summary>${def.custom ? '이 대장 정보 · 원본 서식 · 칸 고치기' : '작성법과 근거 (조문·쪽)'}</summary>${basisHTML(def)}</details>`;
     h += `<div class="toolbar"><div class="seg">${ledgerFilters(def).map(([v, l]) => `<button class="${st.filter === v ? 'on' : ''}" data-filter="${v}">${l}</button>`).join('')}</div>
       <input type="search" id="q" placeholder="검색 (관리번호, 이름, 사유…)" value="${esc(st.q)}"><span class="muted">${rows.length}건</span></div>`;
     if (!rows.length) {
@@ -742,7 +811,7 @@
     }
     }
     h += `<div class="formfoot"><span class="muted">* 표시는 꼭 적어요 · Ctrl+S로 저장</span><div><button type="button" class="btn" data-go="ledger:${def.id}">취소</button><button type="submit" class="btn primary">저장</button></div></div></form>`;
-    h += paper ? `<details class="guide paper-guide"><summary>작성법과 근거 (조문·쪽)</summary>${basisHTML(def)}</details></div>`
+    h += paper ? `<details class="guide paper-guide"><summary>${def.custom ? '이 대장 정보 · 원본 서식' : '작성법과 근거 (조문·쪽)'}</summary>${basisHTML(def)}</details></div>`
       : `<aside class="helpcard"><h4>작성법과 근거</h4>${basisHTML(def)}</aside></div>`;
     main.innerHTML = h;
 
@@ -1195,7 +1264,7 @@
     const opts = cutoffOptions();
     let cutoff = opts[0][2];
     const table = () => {
-      const rows = LEDGERS.map((d) => [d, archivable(d, cutoff).length, rowsOf(d.id).length]);
+      const rows = allLedgers().map((d) => [d, archivable(d, cutoff).length, rowsOf(d.id).length]);
       const n = rows.reduce((a, r) => a + r[1], 0);
       return `<table class="btable"><thead><tr><th>대장</th><th>내보내고 지울 기록</th><th>남는 기록</th></tr></thead><tbody>${
         rows.map(([d, a, t]) => `<tr><td>${esc(d.no)} ${esc(d.menu)}</td><td><b>${a}</b>건</td><td>${t - a}건</td></tr>`).join('')
@@ -1241,7 +1310,7 @@
       // 1) 지우기 전 전체 백업
       files.push(await window.Store.writeToDir(dir, `정보업무_정리전백업_${stamp}.json`, JSON.stringify(DATA, null, 1)));
       // 2) 대장별 엑셀
-      for (const d of LEDGERS) {
+      for (const d of allLedgers()) {
         const rows = archivable(d, cutoff);
         if (!rows.length) continue;
         keep[d.id] = keepUntil(d, rows);
@@ -1271,24 +1340,62 @@
   }
 
   // ---------------------------------------------------------------- 설정
+  // ---------------------------------------------------------------- 설정: 대장 관리 (순서·숨기기·직접 만든 대장 고치기)
+  function ledgerManageHTML() {
+    const list = allLedgers();
+    let h = `<section class="formcard narrow" id="ledgerSec"><h4 class="sub">대장 관리</h4>
+      <p>메뉴에 보일 대장과 순서를 정해요. 학교에서 쓰는 대장 서식(엑셀·한글)을 넣어 새 대장을 만들 수도 있어요. 숨겨도 기록은 지워지지 않아요.</p>`;
+    if (!list.length) h += '<p class="muted">아직 대장이 없어요.</p>';
+    else {
+      h += '<table class="btable ledgers"><thead><tr><th>순서</th><th>대장</th><th>기록</th><th>메뉴에 보이기</th><th></th></tr></thead><tbody>';
+      list.forEach((d, i) => {
+        const n = rowsOf(d.id).length;
+        h += `<tr><td class="nowrap"><button class="btn sm ghost" data-lo-move="${d.id}|-1" ${i ? '' : 'disabled'} title="위로">▲</button><button class="btn sm ghost" data-lo-move="${d.id}|1" ${i < list.length - 1 ? '' : 'disabled'} title="아래로">▼</button></td>
+          <td><b>${esc(d.title)}</b><br><span class="muted">${esc(d.custom ? (d.form ? '원본: ' + d.form.name : '직접 만든 대장') : d.no)}</span></td><td>${n}건</td>
+          <td><label class="chk"><input type="checkbox" data-lo-show="${d.id}" ${isHidden(d.id) ? '' : 'checked'}> 보이기</label></td>
+          <td class="nowrap">${d.custom ? `<button class="btn sm" data-lm-edit="${d.id}">칸 고치기</button>${d.form && d.form.kept ? `<button class="btn sm" data-lm-open="${d.id}">원본 열기</button><button class="btn sm ghost" data-lm-save="${d.id}">원본 저장</button>` : ''}<button class="btn sm ghost" data-lm-replace="${d.id}">서식 바꾸기</button><button class="btn sm ghost" data-lm-del="${d.id}">지우기</button>` : ''}</td></tr>`;
+      });
+      h += '</tbody></table>';
+    }
+    h += `<div class="btnrow"><button class="btn primary" data-lm-add>＋ 서식으로 대장 추가</button></div>
+      <details class="more"><summary>자세히</summary><dl class="qa">
+        <dt>어떤 서식을 넣을 수 있어요?</dt><dd>엑셀(.xlsx)과 한글(.hwp, .hwpx)이에요. 파일 안에서 <b>칸 이름 줄이 있는 표</b>를 찾아 대장을 만들어요. 표가 여러 개면 고를 수 있어요.</dd>
+        <dt>원본 서식은 어디에 있어요?</dt><dd>이 PC의 기록 파일 안에 함께 보관해요(5MB까지). 백업 파일에도 들어가서, PC를 바꿔도 같이 옮겨져요. 밖으로 보내지 않아요.</dd>
+        <dt>칸을 고치면 적어 둔 기록은요?</dt><dd>그대로 남아요. 칸을 빼면 화면·인쇄에서만 안 보이고, 같은 칸을 다시 넣으면 다시 보여요.</dd>
+        <dt>직접 만든 대장도 공유판·전자서명이 돼요?</dt><dd>아직은 안 돼요. 이 PC에서 적고, 인쇄해서 손으로 서명해요.</dd>
+      </dl></details></section>`;
+    return h;
+  }
+  async function moveLedger(id, dir) {
+    const ids = allLedgers().map((d) => d.id);
+    const i = ids.indexOf(id), j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    DATA.settings.ledgerOrder = ids;
+    await persist(); render();
+  }
+
   async function renderSettings(main) {
     const s = DATA.settings;
     const where = await window.Store.where();
-    const total = LEDGERS.reduce((n, d) => n + rowsOf(d.id).length, 0);
+    const total = allLedgers().reduce((n, d) => n + rowsOf(d.id).length, 0);
     main.innerHTML = `<div class="page-head"><div><h2>${CLOUD ? '설정 · 공유 권한' : '설정 · 백업'}</h2><p class="muted">여기 적은 내용은 인쇄할 때 서식에 들어가요.</p></div></div>
     <form id="sform" class="formcard narrow" autocomplete="off">
       <div class="grid">
         <div class="field"><label>학교명</label><input name="schoolName" value="${esc(s.schoolName)}" placeholder="예: ○○중학교"></div>
-        <div class="field"><label>관리자 직급</label><input name="managerRank" value="${esc(s.managerRank)}" placeholder="예: 교사"><div class="help">서식 위의 "&lt; 관리자 : 직급 성명 &gt;"에 들어가요. 관리자는 저장매체 관리 책임을 맡은 부서의 장이에요 (제3조4, 1쪽).</div></div>
-        <div class="field"><label>관리자 성명</label><input name="managerName" value="${esc(s.managerName)}"><div class="help">점검자 이름 기본값으로도 써요.</div></div>
+        <div class="field"><label>관리자 직급</label><input name="managerRank" value="${esc(s.managerRank)}" placeholder="예: 교사"><div class="help">서식 위의 "&lt; 관리자 : 직급 성명 &gt;"에 들어가요.${customMode() ? ' 대장을 만들 때 "관리자 줄"을 켠 대장에만 들어가요.' : ' 관리자는 저장매체 관리 책임을 맡은 부서의 장이에요 (제3조4, 1쪽).'}</div></div>
+        <div class="field"><label>관리자 성명</label><input name="managerName" value="${esc(s.managerName)}">${customMode() ? '' : '<div class="help">점검자 이름 기본값으로도 써요.</div>'}</div>
+        <div class="${customMode() ? 'hide-custom' : 'field'}" style="${customMode() ? 'display:none' : ''}"><div class="grid" style="margin:0">
         <div class="field"><label>분임사이버보안담당관 성명</label><input name="subOfficerName" value="${esc(s.subOfficerName)}"><div class="help">확인서(제7·8호)의 확인자예요.</div></div>
         <div class="field"><label>불법촬영카메라 점검 담당자</label><input name="spycamManager" value="${esc(s.spycamManager || '')}"><div class="help">불법촬영카메라 점검 대장 위 "담당자:" 칸에 들어가요.</div></div>
         <div class="field wide"><label>부서 목록 (쉼표로 구분)</label><input name="depts" value="${esc((s.depts || []).join(', '))}"><div class="help">관리번호 "부서명-일반-연번"에 쓰여요 (제8조②5, 4쪽).</div></div>
         <div class="field"><label>정기 점검 주기</label><select name="cycle">${[['semester', '학기마다 (1학기 3~8월, 2학기 9~2월)'], ['quarter', '분기마다'], ['month', '매달']].map(([v, l]) => `<option value="${v}" ${s.cycle === v ? 'selected' : ''}>${l}</option>`).join('')}</select><div class="help">지침은 "정기적으로"라고만 정해요 (제7조②, 3쪽). 학교 계획에 맞춰 골라요.</div></div>
         <div class="field"><label>반출 경고 기준 (일)</label><input name="overdueDays" type="number" min="1" value="${esc(s.overdueDays || 7)}"><div class="help">반출한 지 이 날수가 넘으면 홈에서 빨갛게 보여요.</div></div>
+        </div></div>
       </div>
       <div class="formfoot"><span></span><button class="btn primary" type="submit">설정 저장</button></div>
     </form>
+    ${CLOUD ? '' : ledgerManageHTML()}
     <section class="formcard narrow">
       <h4 class="sub">백업 · 복원</h4>
       <p>모든 대장(${total}건)과 설정을 <b>파일 하나</b>(.json)로 저장해요. PC를 바꾸거나 다시 설치할 때 이 파일로 되살려요. 백업 파일은 학교 PC나 등록된 USB에만 보관해요.</p>
@@ -1313,7 +1420,8 @@
         <li>일이 끝나면 허락을 <b>다시 거둘 수</b> 있어요.</li></ul>
       <div class="field"><label>공유판 주소 <span class="muted">(처음 한 번만 붙여 넣어요)</span></label><input id="cloudUrl" value="${esc(s.webUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec"></div>
       <p class="muted">함께 쓰는 대장에 체크해요.</p>
-      <div class="checks">${LEDGERS.filter((d) => d.id !== 'infosys').map((d) => `<label class="chk"><input type="checkbox" data-cloudled="${d.id}" ${(s.cloudLedgers || []).includes(d.id) ? 'checked' : ''}> ${esc(d.menu)} <span class="muted">${esc(d.no)}</span></label>`).join('')}</div>
+      ${customMode() ? '<p class="muted">직접 만든 대장은 아직 공유판에 넣을 수 없어요. 지침 대장(예전부터 쓰던 PC)만 공유할 수 있어요.</p>' : ''}
+      <div class="checks">${(customMode() ? [] : LEDGERS).filter((d) => d.id !== 'infosys' && !isHidden(d.id)).map((d) => `<label class="chk"><input type="checkbox" data-cloudled="${d.id}" ${(s.cloudLedgers || []).includes(d.id) ? 'checked' : ''}> ${esc(d.menu)} <span class="muted">${esc(d.no)}</span></label>`).join('')}</div>
       <div class="btnrow"><button class="btn" id="openCloud">공유판 열기</button></div>
       <details class="more"><summary>자세히</summary>
         <dl class="qa">
@@ -1366,6 +1474,14 @@
       renderNav();
       toast('설정을 저장했어요.');
     });
+    $$('[data-lo-move]', main).forEach((b) => b.addEventListener('click', () => { const [id, d] = b.dataset.loMove.split('|'); moveLedger(id, +d); }));
+    $$('[data-lo-show]', main).forEach((c) => c.addEventListener('change', async () => {
+      const id = c.dataset.loShow, h = new Set(DATA.settings.hiddenLedgers || []);
+      if (c.checked) h.delete(id); else h.add(id);
+      DATA.settings.hiddenLedgers = [...h];
+      await persist(); renderNav();
+      toast(c.checked ? '메뉴에 다시 보여요.' : '메뉴에서 숨겼어요. 기록은 그대로예요.');
+    }));
     $('#bk').addEventListener('click', async () => {
       const ok = await window.Store.saveText(`정보업무_백업_${today()}.json`, JSON.stringify(DATA, null, 1));
       if (ok) toast('백업 파일을 만들었어요.');
@@ -1379,6 +1495,7 @@
       const n = Object.values(d.ledgers).reduce((a, b) => a + (b ? b.length : 0), 0);
       if (!(await confirmBox('백업에서 복원할까요?', `백업 파일(${esc(fmtDate((d.savedAt || '').slice(0, 10)) || '날짜 모름')}, ${n}건)로 <b>지금 기록을 모두 바꿔요</b>. 지금 기록이 필요하면 먼저 백업 파일을 만들어 두세요.`, '복원', true))) return;
       DATA = window.Store.normalize(d);
+      rebuildDefs();
       await persist();
       toast('복원했어요.');
       render();
@@ -1544,7 +1661,7 @@
   // ---------------------------------------------------------------- 활용 안내창
   async function openGuide(first) {
     if (!window.Guide || $('.guide-wrap')) return;
-    const r = await window.Guide.open({ cloud: CLOUD, isOwner: !CLOUD || cloud().isOwner, first });
+    const r = await window.Guide.open({ cloud: CLOUD, isOwner: !CLOUD || cloud().isOwner, custom: customMode(), first });
     if (first && r.hide) { try { localStorage.setItem('infowork-guide-hidden', '1'); } catch (e) { /* 저장 못 해도 괜찮아요 */ } }
   }
 
@@ -1563,6 +1680,8 @@
     }
     if (!CLOUD && window.api && window.api.releaseTools) { try { RELEASE_TOOLS = await window.api.releaseTools(); } catch (e) { RELEASE_TOOLS = false; } }
     if (window.ESign && !CLOUD) window.ESign.init({ data: () => DATA, modal, esc, persist, toast, render });
+    if (window.LedgerMaker && !CLOUD) window.LedgerMaker.init({ data: () => DATA, modal, esc, persist, toast, go, confirm: confirmBox, changed: () => { rebuildDefs(); render(); } });
+    rebuildDefs();
     render();
     $('#guideBtn').addEventListener('click', () => openGuide(false));
     // 만든 곳(양쌤스튜디오) 링크는 기본 브라우저로 열어요

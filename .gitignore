@@ -7,3 +7,4 @@ test/*.xlsx
 *.key
 *열쇠*
 .env
+test/**/*.png
